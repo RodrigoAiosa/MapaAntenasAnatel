@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "0 11 * * *"   # todo dia, 08:00 de Brasília
   workflow_dispatch:
+    inputs:
+      simular_falha:
+        description: "Marque para falhar de propósito e testar o e-mail de alerta"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,6 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Simular falha (só para testar o e-mail)
+        if: ${{ inputs.simular_falha }}
+        run: |
+          echo "::error::Teste do alerta: falha simulada de propósito."; exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
