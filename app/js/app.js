@@ -1093,6 +1093,15 @@
     }
   }
 
+  // Ao mexer no raio o mapa se ajusta: o circulo inteiro fica na tela, com o
+  // maior zoom que couber (ate 15, como na busca). Sem animacao, porque o
+  // controle dispara um evento por passo e voos em fila tremeriam.
+  function enquadrarRaio() {
+    if (!estado.ponto || !circuloRaio) return;
+    cancelarAbertura();
+    mapa.fitBounds(circuloRaio.getBounds(), { padding: [24, 24], maxZoom: 15, animate: false });
+  }
+
   function ligarArrastePino(m) {
     var agendado = false;
     function quadro() {
@@ -2377,6 +2386,7 @@
       $('#raio-valor').textContent = this.value + ' km';
       desenharRaio();
       renderizarPerto(true);
+      enquadrarRaio();
     });
     $('#perto-fechar').addEventListener('click', fecharPerto);
     $('#perto-endereco').addEventListener('click', enderecoDoPino);
