@@ -1,0 +1,32 @@
+# Alerta: roda o mesmo build da Vercel todo dia, depois do deploy das 06:00.
+# Se a Anatel mudar o formato do arquivo (ou a conferência de contagem falhar),
+# este job falha e o GitHub avisa por e-mail o dono do repositório.
+# Não precisa de secret nem de configuração.
+name: Verificar base da Anatel (alerta)
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # todo dia, 08:00 de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rodar o build completo (baixa a base e gera o mapa)
+        run: python3 scripts/vercel_build.py
+      - name: Conferir a data da base gerada
+        run: |
+          python3 - <<'PY'
+          import json, datetime, sys
+          h = json.load(open("public/dados/historico.json"))
+          print("historico gerado em:", h.get("gerado"))
+          PY
