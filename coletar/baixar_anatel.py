@@ -53,9 +53,11 @@ def conferir_zip(caminho):
     """Devolve o tamanho descompactado do CSV, ou levanta erro com o motivo."""
     with zipfile.ZipFile(caminho) as z:
         nomes = z.namelist()
-        if NOME_CSV not in nomes:
+        # Vale o nome do arquivo em qualquer pasta: a Anatel ja o colocou em 'estacoes_smp/'.
+        achados = [n for n in nomes if n.replace("\\", "/").rsplit("/", 1)[-1].lower() == NOME_CSV.lower()]
+        if not achados:
             raise ValueError("o zip nao tem %s (tem: %s)" % (NOME_CSV, ", ".join(nomes)))
-        return z.getinfo(NOME_CSV).file_size
+        return z.getinfo(achados[0]).file_size
 
 
 def baixar(forcar=False):

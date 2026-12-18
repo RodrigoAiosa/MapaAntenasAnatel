@@ -39,6 +39,16 @@ from collections import Counter, defaultdict
 
 NOME_CSV = "Estacoes_SMP.csv"
 
+
+def nome_do_csv(z):
+    """Nome do CSV dentro do zip. A Anatel ja mudou o empacotamento (hoje o arquivo vem numa
+    pasta, 'estacoes_smp/Estacoes_SMP.csv'), entao vale o nome do arquivo, em qualquer pasta."""
+    alvo = NOME_CSV.lower()
+    for n in z.namelist():
+        if n.replace("\\", "/").rsplit("/", 1)[-1].lower() == alvo:
+            return n
+    raise KeyError("o zip nao tem %s (tem: %s)" % (NOME_CSV, ", ".join(z.namelist())))
+
 # A ordem aqui e a ordem dos indices no HTML e das cores no app.
 # Valor da coluna "Empresa Estacao" -> categoria.
 OPERADORAS = ["claro", "tim", "vivo", "algar", "brisanet", "unifique", "sercomtel", "outra"]
@@ -129,7 +139,7 @@ def municipio_de(municipio_uf, uf):
 def ler_linhas_do_zip(caminho_zip):
     """Le o CSV de dentro do zip em fluxo: nunca descompacta o 1 GB em disco."""
     z = zipfile.ZipFile(caminho_zip)
-    bruto = z.open(NOME_CSV)
+    bruto = z.open(nome_do_csv(z))
     texto = io.TextIOWrapper(bruto, encoding="utf-8-sig", newline="")
     try:
         yield from csv.DictReader(texto, delimiter=";")

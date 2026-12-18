@@ -158,14 +158,14 @@ class TesteConsolidacao(unittest.TestCase):
         self.assertEqual(C.municipio_de("Xique - Xique", "BA"), "Xique - Xique")
 
 
-def montar_zip(caminho, linhas):
+def montar_zip(caminho, linhas, pasta=""):
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=CABECALHO, delimiter=";", lineterminator="\n")
     w.writeheader()
     for r in linhas:
         w.writerow(r)
     with zipfile.ZipFile(caminho, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr(C.NOME_CSV, ("﻿" + buf.getvalue()).encode("utf-8"))
+        z.writestr(pasta + C.NOME_CSV, ("﻿" + buf.getvalue()).encode("utf-8"))
 
 
 class TesteGeracao(unittest.TestCase):
@@ -515,6 +515,30 @@ class TestePessoasEscolas(unittest.TestCase):
         self.assertEqual(dados["mun"], [["4205407", "Florianópolis"]])
         self.assertEqual(dados["p"], [-485000, -275000, 928, 0])
         self.assertEqual((est["setores"], est["sem_geometria"], est["pessoas"]), (3, 1, 928))
+
+
+class TesteZipDaAnatel(unittest.TestCase):
+    """A Anatel ja mudou o empacotamento: o CSV passou a vir dentro de 'estacoes_smp/'."""
+
+    def test_csv_dentro_de_pasta_e_nome_com_outra_caixa(self):
+        sys.path.insert(0, str(RAIZ / "coletar"))
+        import baixar_anatel as B
+        for pasta in ("", "estacoes_smp/", "a/b/"):
+            with tempfile.TemporaryDirectory() as t:
+                t = Path(t)
+                montar_zip(t / "b.zip", [linha("1")], pasta=pasta)
+                self.assertGreater(B.conferir_zip(t / "b.zip"), 0)
+                self.assertEqual(len(list(C.ler_linhas_do_zip(t / "b.zip"))), 1)
+
+    def test_zip_sem_o_csv_continua_dando_erro_claro(self):
+        sys.path.insert(0, str(RAIZ / "coletar"))
+        import baixar_anatel as B
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            with zipfile.ZipFile(t / "x.zip", "w") as z:
+                z.writestr("outro.csv", "a;b\n")
+            with self.assertRaises(ValueError):
+                B.conferir_zip(t / "x.zip")
 
 
 class TesteHistorico(unittest.TestCase):
